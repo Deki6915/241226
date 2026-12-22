@@ -12,6 +12,10 @@ canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
+  <audio id="bgMusic" loop>
+      <source src="music.mp3" type="audio/mpeg" />
+      Your browser does not support the audio element.
+    </audio>
 <canvas id="c" role="img" aria-label="Đêm tuyết Giáng Sinh vẽ bằng ký tự"></canvas>
 <script>
 const out=document.getElementById('c'),o=out.getContext('2d');
@@ -185,6 +189,30 @@ function frame(ms){
 }
 addEventListener('resize',()=>{size();if(still)frame(0)});
 size();requestAnimationFrame(frame);
+   // Hàm để bắt đầu phát nhạc
+      function playMusic() {
+        bgMusic.play().catch(function (error) {
+          console.log("Audio playback failed:", error);
+        });
+      }
+
+      // Thêm sự kiện click để bắt đầu phát nhạc
+      document.addEventListener(
+        "click",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
+
+      // Thêm sự kiện touch để bắt đầu phát nhạc trên mobile
+      document.addEventListener(
+        "touchstart",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
 </script>
 </body>
 </html>
