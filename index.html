@@ -189,40 +189,30 @@ function frame(ms){
 }
 addEventListener('resize',()=>{size();if(still)frame(0)});
 size();requestAnimationFrame(frame);
-  // Nhạc nền
-const bgMusic = new Audio("nhac.mp3");
-bgMusic.loop = true;
+ // Hàm để bắt đầu phát nhạc
+      function playMusic() {
+        bgMusic.play().catch(function (error) {
+          console.log("Audio playback failed:", error);
+        });
+      }
 
-function playMusic() {
-  bgMusic.play().then(removeListeners).catch(function (error) {
-    console.log("Audio playback failed:", error);
-  });
-}
+      // Thêm sự kiện click để bắt đầu phát nhạc
+      document.addEventListener(
+        "click",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
 
-function removeListeners() {
-  document.removeEventListener("click", playMusic);
-  document.removeEventListener("touchend", playMusic);
-}
-
-// Thử tự phát sau 5 giây
-setTimeout(playMusic, 5000);
-
-// Nếu bị chặn: phát khi người xem chạm hoặc bấm, sau mốc 5 giây
-const start = Date.now();
-function onTap() {
-  if (Date.now() - start >= 5000) return playMusic();
-  // Chạm sớm: "mở khoá" âm thanh, chờ đến giây thứ 5 mới bật tiếng
-  bgMusic.muted = true;
-  bgMusic.play().then(function () {
-    setTimeout(function () {
-      bgMusic.currentTime = 0;
-      bgMusic.muted = false;
-    }, 5000 - (Date.now() - start));
-  });
-}
-document.addEventListener("click", onTap, { once: true });
-document.addEventListener("click", playMusic);
-document.addEventListener("touchend", playMusic);
+      // Thêm sự kiện touch để bắt đầu phát nhạc trên mobile
+      document.addEventListener(
+        "touchstart",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
 </script>
 </body>
 </html>
