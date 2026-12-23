@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Đêm Giáng Sinh ASCII</title>
+    <meta
+      name="claude:search"
+      content="Thiệp Giáng Sinh động vẽ bằng ký tự ASCII: đêm tuyết, ngôi nhà gỗ sáng đèn, cây thông nhấp nháy. Animated ASCII art Christmas card."
+    />
+    <style>
+      :root {
+        box-sizing: border-box;
+        color-scheme: dark;
+        --bg: #060a18;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="bgMusic" loop>
+      <source src="music.mp3" type="audio/mpeg" />
+      Your browser does not support the audio element.
+    </audio>
+    <canvas
+      id="c"
+      role="img"
+      aria-label="Đêm tuyết Giáng Sinh vẽ bằng ký tự"
+    ></canvas>
+    <script>
+      const out = document.getElementById("c"),
+        o = out.getContext("2d");
+      // cảnh chính luôn là khung 210x70 ô; màn hình rộng/cao hơn thì vẽ thêm trời, rừng, tuyết ra ngoài
+      const W = 192,
+        H = 108;
+      let COLS = 210,
+        ROWS = 70,
+        OC = 0,
+        OR = 0,
+        PX = 0,
+        PY = 0;
+      const src = document.createElement("canvas");
+      src.width = COLS;
+      src.height = ROWS;
+      const g = src.getContext("2d", { willReadFrequently: true });
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const snow = Array.from({ length: 300 }, () => ({
+        x: rnd(0, W),
+        y: rnd(0, H),
+        v: rnd(3, 8),
+        p: rnd(0, 6),
+      }));
+      const stars = Array.from({ length: 60 }, () => ({
+        x: rnd(0, W),
+        y: rnd(0, 55),
+        p: rnd(0, 6),
+      }));
+      const R = (c, x, y, w, h) => {
+        g.fillStyle = c;
+        g.fillRect(x, y, w, h);
+      };
+      const C = (c, x, y, r) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(x, y, r, 0, 7);
+        g.fill();
+      };
+      const T = (c, p) => {
+        g.fillStyle = c;
+        g.beginPath();
+        p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+        g.fill();
+      };
+      function glow(x, y, r, c) {
+        const G = g.createRadialGradient(x, y, 0, x, y, r);
+        G.addColorStop(0, c);
+        G.addColorStop(1, "transparent");
+        R(G, x - r, y - r, r * 2, r * 2);
+      }
+      // E: số giây từ lúc mở trang, dùng cho chuyển cảnh
+      let E = 0,
+        T0 = null;
+      const step = (a, d) => Math.max(0, Math.min(1, (E - a) / d));
+      const dots = (n, f) => {
+        for (let i = 0; i < n; i++) f(i, (i * 0.618) % 1, (i * 0.414) % 1);
+      };
+      let rays = [];
+      function draw(t) {
+        rays = [];
+        g.setTransform(210 / W, 0, 0, 70 / H, OC, OR);
+        R("#040816", -PX - 2, -PY - 2, W + 2 * PX + 4, H + 2 * PY + 4);
+        stars.forEach((s) =>
+          R(
+            Math.sin(t * 2 + s.p) > 0 ? "#cfe0ff" : "#46557f",
+            (s.x / W) * (W + 2 * PX) - PX,
+            s.y - PY,
+            1.3,
+            2,
+          ),
+        );
+        glow(14, 34, 11, "#bfe0ff88");
+        C("#eaf6ff", 14, 34, 5);
+        // rừng xanh hai lớp
+        [
+          ["#17285c", 74, 19, 6],
+          ["#27468f", 86, 15, 5],
+        ].forEach(([c, base, n, w], k) => {
+          R(c, -PX - 2, base + 8, W + 2 * PX + 4, H + PY);
+          for (let i = -Math.ceil(PX / 6) - 2; i <= (W + PX) / 6 + 1; i++) {
+            const x = i * 6 + k * 3,
+              y = base - ((((i * 37 + k * 11) % n) + n) % n);
+            T(c, [
+              [x, y],
+              [x - w, base + 10],
+              [x + w, base + 10],
+            ]);
+          }
+        });
+        // pháo hoa kiểu pháo sáng: tia mảnh vàng rực, lấp lánh
+        for (let k = 0; k < 4; k++) {
+          const u = (E - 10.2) / 2.6 - k * 0.27;
+          if (u < 0) continue;
+          const n = Math.floor(u),
+            a = u - n,
+            h = [45, 32, 52, 18][(n + k) % 4];
+          const x = [34, 158, 60, 134][k] + ((n * 13) % 17) - 8,
+            y = 30 + ((n * 29 + k * 19) % 14);
+          if (a < 0.2) {
+            const q = a / 0.2;
+            for (let j = 0; j < 9; j++)
+              R(
+                `hsl(${h} 100% ${95 - j * 7}%)`,
+                x + Math.sin(j * 3 + t * 20) * 0.5,
+                y + (1 - q) * 65 + j * 2.2,
+                1,
+                2,
+              );
+            continue;
+          }
+          const e = (a - 0.2) / 0.8,
+            out = 1 - Math.pow(1 - e, 3),
+            R1 = 27 * out,
+            R0 = R1 * Math.min(0.92, 0.1 + e * 1.1);
+          g.globalAlpha = Math.min(1, (1 - e) * 2.2);
+          if (e < 0.35) glow(x, y, 12 * (1 - e), "#fff6c8cc");
+          for (let i = 0; i < 22; i++) {
+            const an = (i * Math.PI) / 11 + n + Math.sin(i * 7) * 0.08,
+              len = 0.65 + ((i * 7) % 10) / 25;
+            let px, py;
+            const path = [];
+            for (let j = 0; j <= 16; j++) {
+              const f = j / 16,
+                m = (R0 + (R1 - R0) * f) * len,
+                u = m / 27; // u: đi càng xa càng rủ
+              px = x + Math.cos(an) * m;
+              py = y + Math.sin(an) * m + u * u * (9 + 12 * e);
+              path.push([px, py]);
+              if (Math.random() < 0.12) continue;
+              R(
+                f > 0.82 ? "#ffffff" : `hsl(${h} 100% ${45 + f * 40}%)`,
+                px,
+                py,
+                1,
+                1.6,
+              );
+            }
+            rays.push([path, h, Math.min(1, (1 - e) * 2.2)]);
+            // tia lửa nhỏ nổ lách tách ở đầu tia
+            if (Math.random() < 0.45) {
+              const c = Math.random() < 0.5 ? "#fffbe0" : "#ffc53d";
+              R(c, px - 2, py, 5, 1.2);
+              R(c, px, py - 2.5, 1, 5);
+            }
+          }
+          g.globalAlpha = 1;
+        }
+        // cây thông lớn (thu nhỏ để chừa trời cho chữ)
+        g.save();
+        g.translate(96, 103);
+        g.scale(0.82, 0.82);
+        g.translate(-96, -103);
+        // 2) đèn sáng dần từ trên xuống
+        const ly = step(3.2, 2) * 96;
+        g.globalAlpha = step(5.2, 0.8);
+        glow(96, 66, 48 + 5 * Math.sin(t * 4), "#1cff7a40");
+        g.globalAlpha = 1;
+        if (E > 3.2) R("#6b4322", 91, 95, 10, 8); // thân cây hiện sau cùng
+        // 1) lớp này hiện hết (từ trên xuống) rồi mới đến lớp kế tiếp
+        for (let i = 0; i < 8; i++) {
+          const k = step(0.5 + i * 0.34, 0.34);
+          if (!k) break;
+          const y = 22 + i * 9,
+            w = 9 + i * 4.2;
+          g.save();
+          g.beginPath();
+          g.rect(96 - w - 2, y - 8, 2 * w + 4, 22 * k);
+          g.clip();
+          T(i % 2 ? "#17a04a" : "#24cf62", [
+            [96, y - 7],
+            [96 - w, y + 13],
+            [96 + w, y + 13],
+          ]);
+          g.restore();
+        }
+        dots(130, (i, p, q) => {
+          const y = 25 + p * 68,
+            w = (y - 18) * 0.5;
+          if (y < ly) R("#9dffb8", 96 + (q * 2 - 1) * w, y, 1.3, 2);
+        });
+        const col = ["#ff3b4e", "#ffd23f", "#3fd0ff", "#ff6ee0", "#ffffff"];
+        dots(55, (i, p, q) => {
+          const y = 28 + ((i + 0.5) / 55) * 65,
+            w = (y - 18) * 0.5,
+            x = 96 + (p * 2 - 1) * w;
+          if (y > ly) return;
+          g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4 + i);
+          C(col[i % 5], x, y, 1.7);
+        });
+        g.globalAlpha = 1;
+        if (E >= 6.9) {
+          glow(
+            96,
+            15,
+            15 + 4 * Math.sin(t * 4) + 14 * (1 - step(6.9, 0.6)),
+            "#ffd860ee",
+          );
+          T(
+            "#fff0a0",
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
+              const a = (i * Math.PI) / 5 - Math.PI / 2,
+                r = i % 2 ? 3 : 8;
+              return [96 + Math.cos(a) * r, 15 + Math.sin(a) * r];
+            }),
+          );
+        }
+        g.restore();
+        // sao chổi bay theo đường cung từ góc phải xuống đỉnh cây
+        if (E > 5.3 && E < 8) {
+          const k = step(5.3, 1.6),
+            fade = 1 - step(6.9, 1.1);
+          const at = (f) => [
+            (1 - f) * (1 - f) * 194 + 2 * (1 - f) * f * 138 + f * f * 96,
+            (1 - f) * (1 - f) * 6 + 2 * (1 - f) * f * -6 + f * f * 30.8,
+          ];
+          for (let j = 0; j < 90; j++) {
+            const f = k - j * 0.008;
+            if (f < 0) break;
+            const [x, y] = at(f),
+              w = (1 - j / 90) * 3.5 * fade;
+            if (w < 0.3) continue;
+            g.globalAlpha = (1 - j / 90) * fade;
+            R(
+              j < 15 ? "#ffffff" : j % 3 ? "#ffd860" : "#fff3b0",
+              x - w / 2,
+              y - w / 2,
+              w,
+              w * 1.3,
+            );
+            if (Math.random() < 0.25) {
+              const sx = x + rnd(-5, 5),
+                sy = y + rnd(-2, 7);
+              R("#fffbe0", sx - 1.5, sy, 4, 1);
+              R("#fffbe0", sx, sy - 2, 1, 5);
+            }
+          }
+          g.globalAlpha = 1;
+          if (k < 1) {
+            const [x, y] = at(k);
+            glow(x, y, 13, "#fff3b0ee");
+            C("#ffffff", x, y, 3);
+          }
+        }
+        // nền tuyết
+        T("#5d7cc4", [
+          [-PX - 2, H + PY + 2],
+          [-PX - 2, 100],
+          [0, 100],
+          [50, 95],
+          [100, 102],
+          [150, 96],
+          [192, 101],
+          [W + PX + 2, 101],
+          [W + PX + 2, H + PY + 2],
+        ]);
+        // dải sáng xoắn quanh cây, bay dần từ gốc lên ngọn rồi lặp lại
+        if (E > 10) {
+          const head = ((E - 10) / 3) % 1.45;
+          for (let j = 0; j < 110; j++) {
+            const f = head - j * 0.004;
+            if (f < 0 || f > 1) continue;
+            const an = f * Math.PI * 8 + t * 1.5,
+              rad = 7 + (1 - f) * 30,
+              x = 96 + Math.cos(an) * rad,
+              y = 100 - f * 66 + Math.sin(an) * 3,
+              front = Math.sin(an) > 0,
+              z = (1 - j / 110) * (front ? 3.4 : 1.8);
+            g.globalAlpha = (1 - j / 110) * (front ? 1 : 0.4);
+            R(j < 12 ? "#ffffff" : "#ffe27a", x - z / 2, y - z / 2, z, z * 1.3);
+            if (Math.random() < 0.08) {
+              const sx = x + rnd(-5, 5),
+                sy = y + rnd(-5, 5);
+              R("#fff8d0", sx - 1.5, sy, 4, 1);
+              R("#fff8d0", sx, sy - 2, 1, 5);
+            }
+          }
+          g.globalAlpha = 1;
+        }
+        g.save();
+        g.translate(96, 104);
+        g.scale(1, 0.24);
+        glow(0, 0, 70, "#eef6ffee");
+        g.restore();
+        // hộp quà hai bên gốc cây: [x, đáy, rộng, cao, màu hộp, màu nơ]
+        {
+          [
+            [30, 103, 14, 15, "#d8202c", "#ffd23f"],
+            [45, 106, 19, 17, "#e3262f", "#fff4d0"],
+            [65, 105, 11, 10, "#ffb52e", "#d8202c"],
+            [74, 107, 8, 7, "#d8202c", "#ffd23f"],
+            [110, 107, 13, 14, "#d8202c", "#fff4d0"],
+            [124, 105, 16, 12, "#ffb52e", "#d8202c"],
+            [142, 106, 18, 16, "#e3262f", "#ffd23f"],
+            [161, 103, 10, 9, "#b3161f", "#fff4d0"],
+          ].forEach(([x, b, w, h, c, r], i) => {
+            const k = step(3 + i * 0.4, 0.35);
+            if (!k) return;
+            g.globalAlpha = k;
+            const y = b - h - (1 - k) * 12,
+              m = x + w / 2;
+            R(c, x, y, w, h);
+            const z = Math.min(1, w / 17); // tỉ lệ theo cỡ hộp: hộp nhỏ thì nơ, ruy băng nhỏ
+            R(r, m - 1.6 * z, y, 3.2 * z, h);
+            R(r, x - 0.8 * z, y, w + 1.6 * z, 3 * z); // ruy băng và nắp
+            C(r, m - 3 * z, y - 2.2 * z, 2.8 * z);
+            C(r, m + 3 * z, y - 2.2 * z, 2.8 * z);
+          }); // nơ
+          g.globalAlpha = 1;
+        }
+        snow.forEach((s) =>
+          R(
+            "#fff",
+            (s.x / W) * (W + 2 * PX) - PX + Math.sin(t + s.p) * 3,
+            ((s.y + t * s.v) % (H + 2 * PY)) - PY,
+            1.3,
+            2,
+          ),
+        );
+      }
+      // chữ: vẽ ra canvas nhỏ rồi đổi mỗi điểm thành một ký tự
+      const word = (() => {
+        // phông điểm 5 cột, vẽ tay cho rõ nét
+        const F = {
+          M: "10001 11011 10101 10101 10001 10001 10001",
+          C: "01110 10001 10000 10000 10000 10001 01110",
+          e: "00000 00000 01110 10001 11111 10000 01110",
+          r: "00000 00000 10110 11001 10000 10000 10000",
+          y: "00000 00000 10001 10001 10001 01111 00001 10001 01110",
+          h: "10000 10000 10110 11001 10001 10001 10001",
+          i: "00100 00000 01100 00100 00100 00100 01110",
+          s: "00000 00000 01111 10000 01110 00001 11110",
+          t: "01000 01000 11100 01000 01000 01001 00110",
+          m: "00000 00000 11010 10101 10101 10101 10101",
+          a: "00000 00000 01110 00001 01111 10001 01111",
+        };
+        const text = "Merry Christmas",
+          pts = [];
+        let n = 0;
+        let x = Math.round((210 - (14 * 13 + 6)) / 2) + 2;
+        for (const ch of text) {
+          if (ch === " ") {
+            x += 6;
+            continue;
+          }
+          F[ch].split(" ").forEach((row, j) =>
+            [...row].forEach((v, i) => {
+              if (v === "1")
+                pts.push([x + i * 2, j + 1, n], [x + i * 2 + 1, j + 1, n]);
+            }),
+          );
+          x += 13;
+          n++;
+        }
+        return pts;
+      })();
+      let cw, ch, vw, vh, tall;
+      function size() {
+        const d = Math.min(devicePixelRatio || 1, 1.5),
+          b = out.getBoundingClientRect();
+        tall = b.height > b.width;
+        out.width = b.width * d;
+        out.height = b.height * d;
+        vw = tall ? out.height : out.width;
+        vh = tall ? out.width : out.height; // luôn tính theo khung ngang
+        const shape = vw / vh,
+          base = 210 / (70 * 1.7);
+        COLS = shape > base ? Math.min(300, Math.round(70 * 1.7 * shape)) : 210;
+        ROWS =
+          shape > base ? 70 : Math.min(110, Math.round(210 / (1.7 * shape)));
+        OC = Math.floor((COLS - 210) / 2);
+        OR = Math.floor((ROWS - 70) / 2);
+        PX = (OC * W) / 210 + 2;
+        PY = (OR * H) / 70 + 2;
+        src.width = COLS;
+        src.height = ROWS;
+        cw = vw / COLS;
+        ch = vh / ROWS;
+        resetAtlas();
+        draw(0);
+      }
+      // quầng sáng cùng màu ngôi sao trên đỉnh cây, vẽ sẵn một lần
+      const halo = (() => {
+        const e = document.createElement("canvas");
+        e.width = e.height = 64;
+        const q = e.getContext("2d"),
+          G = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+        G.addColorStop(0, "#ffd86088");
+        G.addColorStop(0.4, "#ffd86038");
+        G.addColorStop(1, "#ffd86000");
+        q.fillStyle = G;
+        q.fillRect(0, 0, 64, 64);
+        return e;
+      })();
+      // tất cả ký tự nằm chung MỘT ảnh, để điện thoại không bị hết bộ nhớ
+      const atlas = document.createElement("canvas"),
+        aq = atlas.getContext("2d"),
+        slots = new Map();
+      let sw = 0,
+        sh = 0;
+      function resetAtlas() {
+        sw = Math.ceil(cw * 1.2);
+        sh = Math.ceil(ch);
+        atlas.width = sw * 64;
+        atlas.height = sh * 64;
+        slots.clear();
+      }
+      function glyph(c, r, g, b) {
+        const key = c + (r >> 5) + "," + (g >> 5) + "," + (b >> 5);
+        let n = slots.get(key);
+        if (n === undefined) {
+          if (slots.size >= 4096) resetAtlas();
+          n = slots.size;
+          slots.set(key, n);
+          aq.font = `bold ${cw * 1.65}px monospace`;
+          aq.textAlign = "center";
+          aq.textBaseline = "middle";
+          aq.fillStyle = `rgb(${r | 31},${g | 31},${b | 31})`;
+          aq.fillText(c, ((n % 64) + 0.5) * sw, ((n >> 6) + 0.5) * sh);
+        }
+        return n;
+      }
+      // quay lại trang sau khi chuyển ứng dụng thì vẽ lại từ đầu
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && cw) resetAtlas();
+      });
+      function frame(ms) {
+        if (T0 === null) T0 = ms;
+        const t = ms / 1000;
+        E = still ? 99 : (ms - T0) / 1000;
+        draw(t);
+        // 3) từng chữ cái rơi xuống rồi nảy đàn hồi
+        const letters = [],
+          clear = new Set();
+        for (const [x, y0, n] of word) {
+          const u = E - 7.1 - n * 0.16;
+          if (u < 0) continue;
+          const a = u - 0.4, // .4 giây đầu là rơi, sau đó dao động tắt dần
+            dy =
+              u < 0.4
+                ? ((u / 0.4) ** 2 - 1) * 18
+                : a > 1.3
+                  ? 1 - 2 * Math.abs(Math.sin((a - 1.3) * 3.5))
+                  : 4.5 * Math.exp(-3.5 * a) * Math.sin(a * 13); // nảy xong thì nhảy tiếp, lần lượt từng chữ
+          const y = y0 + Math.round(dy);
+          letters.push([x, y, n]);
+          for (let i = -1; i < 2; i++)
+            for (let j = -1; j < 2; j++)
+              clear.add((y + j + OR) * COLS + x + OC + i);
+        }
+        const d = g.getImageData(0, 0, COLS, ROWS).data,
+          ramp = ".:-=+*o#%&@";
+        o.setTransform(1, 0, 0, 1, 0, 0);
+        o.fillStyle = "#03050d";
+        o.fillRect(0, 0, out.width, out.height);
+        if (tall) {
+          o.translate(out.width, 0);
+          o.rotate(Math.PI / 2);
+        } // điện thoại dọc: tự xoay ngang
+        const gw = 210 * cw,
+          gh = 70 * ch,
+          ox = OC * cw,
+          oy = OR * ch;
+        o.font = `bold ${cw * 1.65}px monospace`;
+        o.textAlign = "center";
+        o.textBaseline = "middle";
+        for (let y = 0; y < ROWS; y++)
+          for (let x = 0; x < COLS; x++) {
+            if (clear.has(y * COLS + x)) continue;
+            const i = (y * COLS + x) * 4,
+              r = d[i],
+              gr = d[i + 1],
+              b = d[i + 2],
+              m = Math.max(r, gr, b),
+              k = Math.min(1.35, 255 / (m || 1));
+            if (m < 24) continue;
+            const n = glyph(
+              ramp[Math.min(ramp.length - 1, ((m * ramp.length) / 256) | 0)],
+              (r * k) | 0,
+              (gr * k) | 0,
+              (b * k) | 0,
+            );
+            o.drawImage(
+              atlas,
+              (n % 64) * sw,
+              (n >> 6) * sh,
+              sw,
+              sh,
+              x * cw,
+              y * ch,
+              sw,
+              sh,
+            );
+          }
+        o.font = `bold ${cw * 1.65}px monospace`;
+        const cx = ox + gw / 2,
+          cy = oy + gh * 0.66;
+        const pulse = Math.sin(t * 4),
+          light = o.createRadialGradient(
+            cx,
+            cy,
+            0,
+            cx,
+            cy,
+            gw * (0.28 + 0.035 * pulse),
+          );
+        light.addColorStop(0, "rgba(190,230,200,.22)");
+        light.addColorStop(1, "rgba(190,230,200,0)");
+        o.globalCompositeOperation = "lighter";
+        o.fillStyle = light;
+        o.globalAlpha = step(5.2, 0.8) * (0.8 + (0.4 * (pulse + 1)) / 2);
+        o.fillRect(0, 0, vw, vh);
+        o.globalAlpha = 1;
+        o.globalCompositeOperation = "source-over";
+        const edge = o.createRadialGradient(
+          cx,
+          cy,
+          gw * 0.22,
+          cx,
+          cy,
+          gw * 0.65,
+        );
+        edge.addColorStop(0, "rgba(0,0,8,0)");
+        edge.addColorStop(1, "rgba(0,0,8,.65)");
+        o.fillStyle = edge;
+        o.fillRect(0, 0, vw, vh);
+        o.globalCompositeOperation = "lighter";
+        // quầng sáng trắng nhỏ quanh mặt trăng
+        const mx = ox + (14 / W) * gw,
+          my = oy + (34 / H) * gh,
+          mr = gw * 0.07,
+          moon = o.createRadialGradient(mx, my, gw * 0.015, mx, my, mr);
+        moon.addColorStop(0, "rgba(255,255,255,.4)");
+        moon.addColorStop(0.45, "rgba(220,235,255,.16)");
+        moon.addColorStop(1, "rgba(220,235,255,0)");
+        o.fillStyle = moon;
+        o.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+        // quầng sáng quanh từng tia pháo hoa
+        o.lineCap = "round";
+        for (const [path, h, al] of rays)
+          for (const [wd, op] of [
+            [5, 0.08],
+            [2.2, 0.2],
+          ]) {
+            o.strokeStyle = `hsla(${h},100%,62%,${op * al})`;
+            o.lineWidth = cw * wd;
+            o.beginPath();
+            path.forEach(([a, b], j) =>
+              o[j ? "lineTo" : "moveTo"](ox + (a / W) * gw, oy + (b / H) * gh),
+            );
+            o.stroke();
+          }
+        letters.forEach(([x, y], i) => {
+          if (i % 2) return;
+          const z = cw * (6 + 1.8 * Math.sin(t * 4)); // phồng to nhỏ như ngôi sao
+          o.drawImage(
+            halo,
+            ox + (x + 1) * cw - z / 2,
+            oy + (y + 0.5) * ch - z / 2,
+            z,
+            z,
+          );
+        });
+        o.globalCompositeOperation = "source-over";
+        o.globalAlpha = 1;
+        for (const [x, y, n] of letters) {
+          // màu đổi liên tục như đèn trên cây thông
+          o.fillStyle = "#fff0a0";
+          o.strokeStyle = o.fillStyle;
+          o.lineWidth = cw * 0.25;
+          o.strokeText(
+            "//",
+            ox + (x + 0.5) * cw,
+            oy + (y + 0.5) * ch,
+            cw * 1.25,
+          );
+          o.fillText("//", ox + (x + 0.5) * cw, oy + (y + 0.5) * ch, cw * 1.25);
+        }
+        o.globalAlpha = 1;
+        if (!still) setTimeout(() => requestAnimationFrame(frame), 60);
+      }
+      addEventListener("resize", () => {
+        size();
+        if (still) frame(0);
+      });
+      size();
+      requestAnimationFrame(frame);
+      // Hàm để bắt đầu phát nhạc
+      function playMusic() {
+        bgMusic.play().catch(function (error) {
+          console.log("Audio playback failed:", error);
+        });
+      }
+
+      // Thêm sự kiện click để bắt đầu phát nhạc
+      document.addEventListener(
+        "click",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
+
+      // Thêm sự kiện touch để bắt đầu phát nhạc trên mobile
+      document.addEventListener(
+        "touchstart",
+        function () {
+          playMusic();
+        },
+        { once: true },
+      );
+    </script>
+  </body>
+</html>
